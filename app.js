@@ -19,7 +19,7 @@ const fmtRest = s => s ? (s >= 60 ? Math.floor(s / 60) + ':' + pad(s % 60) : s +
 const DAY = 864e5, HOUR = 36e5;
 const weekStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
 const ago = t => { const d = Math.floor((Date.now() - t) / DAY); return d <= 0 ? 'heute' : d === 1 ? 'gestern' : 'vor ' + d + ' Tagen'; };
-const PLATE = ['var(--red)', 'var(--blue)', 'var(--yel)', 'var(--grn)'];
+const GREEK = ['Α', 'Β', 'Γ', 'Δ', 'Ε', 'Ζ', 'Η', 'Θ', 'Ι', 'Κ', 'Λ', 'Μ'];
 
 let toastT;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
@@ -177,7 +177,7 @@ function rate(w) {
   const dur = ((w.end || Date.now()) - w.start) / 60000;
   const eff = dur <= 55 ? 20 : dur <= 75 ? 20 - (dur - 55) * 0.5 : 8;
   const total = Math.round(comp + prog + int + eff);
-  const grade = total >= 90 ? ['S', 'Top-Einheit'] : total >= 80 ? ['A', 'Sehr gut'] : total >= 65 ? ['B', 'Gut'] : total >= 50 ? ['C', 'Okay'] : ['D', 'Ausbaufähig'];
+  const grade = total >= 90 ? ['S', 'Olympisch'] : total >= 80 ? ['A', 'Heroisch'] : total >= 65 ? ['B', 'Stark'] : total >= 50 ? ['C', 'Solide'] : ['D', 'Ausbaufähig'];
   return {total, grade, parts: [['Vollständigkeit', comp, 30], ['Progression', prog, 30], ['Intensität', int, 20], ['Effizienz (Zeit)', eff, 20]], prs, imp, worse, n, done, planned, dur};
 }
 function avgRest(w) {
@@ -305,15 +305,26 @@ function nextTemplate() {
   for (let i = S.workouts.length - 1; i >= 0; i--) { const k = ids.indexOf(S.workouts[i].tplId); if (k >= 0) return S.templates[(k + 1) % ids.length]; }
   return S.templates[0];
 }
+function laborsSvg(done) {
+  const R = 46, c = 56, seg = Math.PI * 2 / 12, gap = 0.09; let o = '';
+  for (let i = 0; i < 12; i++) {
+    const a0 = -Math.PI / 2 + i * seg + gap / 2, a1 = a0 + seg - gap;
+    const p = (a, r) => (c + r * Math.cos(a)).toFixed(2) + ',' + (c + r * Math.sin(a)).toFixed(2);
+    o += `<path d="M${p(a0, R)} A${R},${R} 0 0 1 ${p(a1, R)}" fill="none" stroke="${i < done ? 'var(--red)' : 'var(--line)'}" stroke-width="10" stroke-linecap="butt"/>`;
+  }
+  return `<svg class="labors" viewBox="0 0 112 112" role="img" aria-label="${done} von 12 Arbeiten in diesem Zyklus">${o}<text x="56" y="58" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-weight="700" font-size="24" fill="var(--ink)">${done}/12</text><text x="56" y="74" text-anchor="middle" font-size="10" fill="var(--mut)">Arbeiten</text></svg>`;
+}
 function renderTrain() {
   const wk = S.workouts.filter(w => w.start >= weekStart(Date.now())).length;
+  const n = S.workouts.length, inC = n % 12, cyc = Math.floor(n / 12) + 1;
   let h;
   if (S.active) {
-    h = `<div class="hero"><div class="xs mut">Workout läuft seit ${fmtClock((Date.now() - S.active.start) / 1000)}</div><div class="big">${esc(S.active.name)}</div><button class="btn p" style="margin-top:12px" id="resume">Fortsetzen</button></div>`;
+    h = `<div class="hero"><div class="in"><div><div class="xs mut">Arbeit ${inC + 1} von 12 läuft seit ${fmtClock((Date.now() - S.active.start) / 1000)}</div><div class="big">${esc(S.active.name)}</div><button class="btn p" style="margin-top:12px" id="resume">Fortsetzen</button></div>${laborsSvg(inC)}</div></div>`;
   } else {
     const nt = nextTemplate();
-    h = nt ? `<div class="hero"><div class="xs mut">Als Nächstes dran</div><div class="big">${esc(nt.name)}</div><div class="mut">${esc(nt.sub || '')} · ca. ${estMin(nt)} Min.</div>
-      <div class="row" style="margin-top:14px"><button class="btn p" data-start="${esc(nt.id)}">Training starten</button><span class="chip ${wk >= 4 ? 'g' : ''}">${wk} von 4 Trainings diese Woche</span></div></div>` : '';
+    h = nt ? `<div class="hero"><div class="in"><div><div class="xs mut">Als Nächstes · Arbeit ${inC + 1} von 12</div><div class="big">${esc(nt.name)}</div><div class="mut sm">${esc(nt.sub || '')} · ca. ${estMin(nt)} Min.</div>
+      <button class="btn p" style="margin-top:14px" data-start="${esc(nt.id)}">Training starten</button></div>${laborsSvg(inC)}</div>
+      <div class="foot"><span class="chip ${wk >= 4 ? 'g' : ''}">${wk} von 4 Trainings diese Woche</span><span class="xs mut">Zyklus ${cyc} · ${n ? n + ' Arbeiten vollbracht' : 'Die erste Arbeit wartet'}</span></div></div>` : '';
   }
   $('#trainHero').innerHTML = h;
   const td = dayStr(), on = !!S.settings.dailies[td];
@@ -323,7 +334,7 @@ function renderTrain() {
     <button class="btn g s" data-info="chin_tuck">Anleitung</button>`;
   $('#tplList').innerHTML = S.templates.map((t, i) => {
     const last = [...S.workouts].reverse().find(w => w.tplId === t.id);
-    return `<div class="card tpl"><div class="dot" style="background:${PLATE[i % 4]}">${esc(t.name.replace(/[^A-Za-z0-9ÄÖÜäöü]/g, '').slice(0, 2).toUpperCase() || 'W')}</div>
+    return `<div class="card tpl"><div class="dot ${i % 2 ? 'k' : ''}" aria-hidden="true">${GREEK[i % GREEK.length]}</div>
       <div><h3>${esc(t.name)}</h3><div class="xs mut">${esc(t.sub || '')}${t.sub ? ' · ' : ''}${t.items.length} Übungen · ca. ${estMin(t)} Min.${last ? ' · ' + ago(last.start) : ''}</div></div>
       <div class="row acts"><button class="btn s p" data-start="${esc(t.id)}">Start</button><button class="btn s g" data-edit="${esc(t.id)}">Bearbeiten</button></div></div>`;
   }).join('') + `<button class="btn g s" id="resetTpl">Standard-Vorlagen wiederherstellen</button>`;
@@ -350,7 +361,7 @@ function confirmSheet(title, text, btn, fn) {
 let edit = null;
 function openEditor(tpl) { edit = tpl ? clone(tpl) : {id: 't_' + uid(), name: 'Neue Vorlage', sub: '', items: [], isNew: true}; drawEditor(); }
 function drawEditor() {
-  const rows = edit.items.map((it, i) => `<div class="card" style="padding:12px;${it.ss ? 'border-left:5px solid var(--yel)' : ''}">
+  const rows = edit.items.map((it, i) => `<div class="card" style="padding:12px;${it.ss ? 'border-left:5px solid var(--blue)' : ''}">
     <div class="row"><b class="grow">${esc(EX(it.ex).n)}</b><button class="btn s" data-up="${i}" aria-label="nach oben">↑</button><button class="btn s" data-down="${i}" aria-label="nach unten">↓</button><button class="btn s d" data-del="${i}">Entfernen</button></div>
     <div class="grid2" style="grid-template-columns:repeat(4,minmax(0,1fr))">
       <div><label class="l">Sätze</label><input class="f" inputmode="numeric" data-f="sets" data-i="${i}" value="${it.sets}"></div>
@@ -483,8 +494,9 @@ function finish() {
   S.workouts.push(w); S.active = null; stopRest();
   mark('active', monthKey(w.start)); closeWork();
   showResult(w, r, true);
+  if (S.workouts.length % 12 === 0) setTimeout(() => toast('Zwölf Arbeiten vollbracht. Zyklus ' + (S.workouts.length / 12) + ' abgeschlossen!'), 600);
 }
-function ringSvg(v, c) { const R = 46, C = 2 * Math.PI * R; return `<svg class="ring" viewBox="0 0 110 110"><circle cx="55" cy="55" r="${R}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="55" cy="55" r="${R}" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C * v / 100} ${C}" transform="rotate(-90 55 55)"/><text x="55" y="64" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="30" fill="var(--ink)">${v}</text></svg>`; }
+function ringSvg(v, c) { const R = 46, C = 2 * Math.PI * R; return `<svg class="ring" viewBox="0 0 110 110"><circle cx="55" cy="55" r="${R}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="55" cy="55" r="${R}" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C * v / 100} ${C}" transform="rotate(-90 55 55)"/><text x="55" y="64" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-weight="700" font-size="30" fill="var(--ink)">${v}</text></svg>`; }
 const scoreCol = v => v >= 80 ? 'var(--grn)' : v >= 65 ? 'var(--blue)' : v >= 50 ? 'var(--yel)' : 'var(--red)';
 function showResult(w, r, fresh) {
   const parts = r.parts.map(([n, v, mx]) => `<div class="br"><span>${n}</span><span class="tr"><i style="width:${v / mx * 100}%;background:${scoreCol(v / mx * 100)}"></i></span><span class="v">${Math.round(v)}/${mx}</span></div>`).join('');
@@ -492,7 +504,7 @@ function showResult(w, r, fresh) {
   const items = w.items.map(it => { const ex = EX(it.ex); return `<tr><td>${esc(ex.n)}</td><td class="n">${it.sets.map(s => ex.t === 'r' ? s.reps : fmt(s.kg) + '×' + s.reps).join(', ')}</td></tr>`; }).join('');
   const tip = r.parts[1][1] < 15 ? 'Diesmal weniger geschafft als letztes Mal. Prüf Schlaf, Essen und ob die Pausen lang genug waren.' : r.parts[0][1] < 25 ? 'Nicht alle geplanten Sätze geschafft. Lieber ein Gewicht runter und alle Sätze machen.' : r.parts[3][1] < 15 ? 'Das Training hat lange gedauert. Halte die Pausen mit dem Timer ein.' : 'Weiter so. Steigere das Gewicht, sobald du oben im Wiederholungsbereich bist.';
   openSheet(`${sheetHead(fresh ? 'Workout gespeichert' : esc(w.name))}
-    <div class="score card"><div>${ringSvg(r.total, scoreCol(r.total))}</div><div><div class="num" style="font-size:32px;line-height:1.05">${r.grade[0]} · ${r.grade[1]}</div>
+    <div class="score card"><div>${ringSvg(r.total, scoreCol(r.total))}</div><div><div class="num" style="font-size:24px;line-height:1.15">${r.grade[0]} · ${r.grade[1]}</div>
       <div class="sm mut">${esc(w.name)} · ${fmtDL(w.start)} · ${Math.round(r.dur)} Min. · ${fmt(vol(w) / 1000, 2)} t Volumen${avgRest(w) ? ' · Ø Satzpause ' + fmtClock(avgRest(w)) : ''}</div>
       <div class="sm mut">${r.n ? r.imp + ' von ' + r.n + ' Übungen verbessert' : 'Erstes Training mit diesen Übungen: Vergleich ab dem nächsten Mal'}</div></div></div>
     <div class="card bars">${parts}<div class="xs mut" style="margin-top:8px">${esc(tip)}</div></div>${prs}
@@ -757,6 +769,7 @@ function renderBody() {
 }
 
 /* ---------- Start ---------- */
+$('#emb').innerHTML = LM.EMBLEM;
 $('#work').addEventListener('click', unlockAudio);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 window.addEventListener('pagehide', saveLocal);

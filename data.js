@@ -203,3 +203,9 @@ LM.BODY = {
     ['calves','M-17,158 Q-12,154 -8,159 Q-8,176 -12,186 Q-16,176 -17,158Z']
   ]
 };
+
+/* Emblem: die Keule des Herakles auf einer Terrakotta-Scheibe, schwarzfigurig */
+LM.EMBLEM = '<svg viewBox="0 0 40 40" width="100%" height="100%" role="img" aria-label="Herakles"><circle cx="20" cy="20" r="19" fill="var(--red)"/><circle cx="20" cy="20" r="16.2" fill="none" stroke="#16110e" stroke-width="1.4" stroke-dasharray="2 1.6"/>' +
+  '<g transform="rotate(35 20 20)" fill="#16110e"><path d="M19,35.5 L21,35.5 L23.4,11.5 Q23.8,5.4 20,5.4 Q16.2,5.4 16.6,11.5 Z"/>' +
+  '<circle cx="17.3" cy="27" r="1"/><circle cx="16.7" cy="20.5" r="1.3"/><circle cx="16.3" cy="14" r="1.5"/><circle cx="22.7" cy="23.5" r="1.1"/><circle cx="23.3" cy="17" r="1.4"/><circle cx="23.7" cy="10.6" r="1.5"/><circle cx="18.4" cy="6.6" r="1"/>' +
+  '<rect x="18.6" y="31" width="2.8" height="0.8" fill="var(--red)"/><rect x="18.7" y="32.8" width="2.6" height="0.8" fill="var(--red)"/></g></svg>';

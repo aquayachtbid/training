@@ -3,33 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lifemaxxing Training</title>
+<title>Herakles</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#151515">
+<meta name="theme-color" content="#16110e">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 @font-face{font-family:'Inter';font-weight:400;font-style:normal;font-display:swap;src:url(inter-400.woff2) format('woff2')}
 @font-face{font-family:'Inter';font-weight:500;font-style:normal;font-display:swap;src:url(inter-500.woff2) format('woff2')}
 @font-face{font-family:'Inter';font-weight:600;font-style:normal;font-display:swap;src:url(inter-600.woff2) format('woff2')}
-@font-face{font-family:'Barlow Condensed';font-weight:600;font-style:normal;font-display:swap;src:url(barlow-600.woff2) format('woff2')}
-@font-face{font-family:'Barlow Condensed';font-weight:700;font-style:normal;font-display:swap;src:url(barlow-700.woff2) format('woff2')}
-/* VOICE: fokussiertes Trainingswerkzeug, direkt und motivierend, ohne Schnickschnack.
-   IDEA: Hantelscheiben im Studio – die Farben der Wettkampfscheiben ordnen alles (rot 25, blau 20, gelb 15, grün 10).
-   PICTURE: das laufende Workout selbst; Muskelkarte und Superkompensationskurve als eigene Grafiken.
-   COLOUR and TYPE: weiß/graphit, Rot als Hauptakzent, Blau als Stütze, Gelb für Supersätze, Grün für "bereit"; Barlow Condensed für Zahlen, Inter für Text.
+@font-face{font-family:'Cinzel';font-weight:600;font-style:normal;font-display:swap;src:url(cinzel-600.woff2) format('woff2')}
+@font-face{font-family:'Cinzel';font-weight:700;font-style:normal;font-display:swap;src:url(cinzel-700.woff2) format('woff2')}
+/* VOICE: heroisch, aber nüchtern: ein Werkzeug für tägliche Arbeit, keine Kulisse.
+   IDEA: eine schwarzfigurige Amphora mit Herakles – Terrakotta und Schwarz auf Marmor, Mäander als Rahmen, die zwölf Arbeiten als Fortschritt.
+   PICTURE: das laufende Workout selbst; dazu der Ring der zwölf Arbeiten, Muskelkarte wie eine Marmorstatue, Superkompensationskurve.
+   COLOUR and TYPE: Marmorweiß, Terrakotta als Akzent, Vasenschwarz, Bronze für Hinweise, Ägäis-Blau als Stütze, Oliv für "bereit"; Cinzel (Inschrift) für Titel und Zahlen, Inter für Text.
    LAYOUT: eine Spalte bis 720px, Tab-Leiste unten wie eine App, Karten pro Übung, Satz-Zeilen als Raster. */
 :root{color-scheme:light dark;
---bg:light-dark(#f3f3f0,#101113);--card:light-dark(#fff,#1a1b1e);--card2:light-dark(#f7f7f4,#222327);
---ink:light-dark(#151515,#eceae6);--mut:light-dark(#62666c,#9a9ea6);--line:light-dark(#e1e1da,#2c2e33);
---red:light-dark(#d9301f,#ff5a48);--redbg:light-dark(#fde8e5,#3a1714);--blue:light-dark(#1d5ad1,#6b97ff);--bluebg:light-dark(#e6eefc,#172340);
---yel:light-dark(#b98a00,#f2c230);--yelbg:light-dark(#fff5d6,#352b0c);--grn:light-dark(#178a4c,#3fcf82);--grnbg:light-dark(#e3f5ea,#10301f);
---body0:light-dark(#e4e4de,#2a2c31);--body1:light-dark(#cfcfc7,#3b3e45);--sh:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.05)}
+--bg:light-dark(#f4f2ee,#12100e);--card:light-dark(#fffefc,#1c1916);--card2:light-dark(#f7f5f1,#24201c);
+--ink:light-dark(#17130f,#efe9e0);--mut:light-dark(#6b655e,#a39a8f);--line:light-dark(#e4dfd6,#352f29);
+--red:light-dark(#b4501f,#e2773f);--redbg:light-dark(#f8e6da,#3a1d10);--blue:light-dark(#24508f,#7fa3dc);--bluebg:light-dark(#e5ecf6,#16233a);
+--yel:light-dark(#8a6a1c,#d6b25e);--yelbg:light-dark(#f5ecd6,#33290f);--grn:light-dark(#4c7a2e,#8cbf63);--grnbg:light-dark(#e7f0dd,#1d2c14);
+--vase:#16110e;--body0:light-dark(#e6e2da,#2c2824);--body1:light-dark(#d2ccc1,#3f3933);--sh:0 1px 2px rgba(40,25,10,.07),0 4px 14px rgba(40,25,10,.06);
+--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Cpath d='M0 9H20M16 9V1H4V6H12V4H8' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E")}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-h1,h2,h3,.num{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;letter-spacing:.01em}
-h1{font-size:32px;line-height:1.05;margin:0}h2{font-size:24px;line-height:1.1;margin:0 0 10px}h3{font-size:19px;margin:0}
+h1,h2,h3,.num{font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.02em}
+h1{font-size:30px;line-height:1.1;margin:0}h2{font-size:22px;line-height:1.15;margin:0 0 10px}h3{font-size:18px;margin:0}
+.meander{height:10px;background:var(--red);-webkit-mask:var(--meander) repeat-x 0 0/20px 10px;mask:var(--meander) repeat-x 0 0/20px 10px;opacity:.85}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -38,8 +40,9 @@ button{cursor:pointer;border:0;background:none}
 </head>
 <body>
 <style>
-.top{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) max(4vw,16px) 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
-.top .plates{display:flex;gap:3px}.top .plates i{width:7px;height:26px;border-radius:2px;display:block}
+.topw{position:sticky;top:0;z-index:20;background:var(--bg)}
+.top{padding:calc(env(safe-area-inset-top) + 12px) max(4vw,16px) 8px;display:flex;align-items:center;gap:10px}
+.top .emb{width:34px;height:34px;flex:none}.top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sync{margin-left:auto;font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap}
 .sync b{width:8px;height:8px;border-radius:50%;background:var(--mut);display:inline-block}
 .sync.ok b{background:var(--grn)}.sync.loc b{background:var(--yel)}
@@ -49,7 +52,7 @@ main{max-width:720px;margin:0 auto;padding:16px max(4vw,16px) calc(110px + env(s
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grow{flex:1}
 .mut{color:var(--mut)}.sm{font-size:14px}.xs{font-size:13px}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
-.btn.p{background:var(--red);border-color:var(--red);color:#fff}.btn.b{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.p{background:var(--red);border-color:var(--red);color:light-dark(#fff,#16110e);letter-spacing:.01em}.btn.b{background:var(--blue);border-color:var(--blue);color:#fff}
 .btn.g{background:none;border-color:transparent;color:var(--blue)}.btn.d{color:var(--red)}
 .btn.full{width:100%}.btn.s{min-height:36px;padding:0 12px;font-size:14px}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--card2);border:1px solid var(--line);white-space:nowrap}
@@ -60,21 +63,25 @@ label.l{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .empty{padding:28px 16px;text-align:center;color:var(--mut)}
 .seg{display:flex;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:4px;overflow-x:auto}
-.seg button{flex:1 0 auto;min-height:38px;border-radius:9px;font-weight:600;font-size:14px;padding:0 10px;white-space:nowrap;color:var(--mut)}
+.seg button{flex:1 0 auto;min-height:38px;border-radius:9px;font-weight:600;font-size:14px;padding:0 8px;white-space:nowrap;color:var(--mut)}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
 </style>
-<header class="top">
-  <div class="plates" aria-hidden="true"><i style="background:var(--red)"></i><i style="background:var(--blue)"></i><i style="background:var(--yel)"></i><i style="background:var(--grn)"></i></div>
-  <h1 id="ttl" style="font-size:26px">Training</h1>
+<header class="topw"><div class="top">
+  <span class="emb" id="emb" aria-hidden="true"></span>
+  <h1 id="ttl" style="font-size:22px">Training</h1>
   <div class="sync" id="sync"><b></b><span>Lädt…</span></div><button class="btn s" id="lockBtn" aria-label="App sperren" title="App sperren" style="padding:0 10px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
-</header>
+</div><div class="meander" aria-hidden="true"></div></header>
 
 <style>
-.hero{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:var(--sh);position:relative;overflow:hidden}
-.hero .big{font-size:44px;line-height:1;font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700}
-.hero>*{position:relative}.hero:before{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;border:22px solid var(--redbg)}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:14px;box-shadow:var(--sh);overflow:hidden}
+.hero .in{padding:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.hero .big{font-size:38px;line-height:1.05;font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.02em}
+.hero .labors{width:112px;height:112px}
+.hero .foot{border-top:1px solid var(--line);padding:10px 18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card2)}
+@media(max-width:400px){.hero .labors{width:88px;height:88px}.hero .big{font-size:32px}}
 .tpl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center}.tpl .acts{grid-column:2;justify-content:flex-start;gap:6px}@media(min-width:560px){.tpl{grid-template-columns:auto minmax(0,1fr) auto}.tpl .acts{grid-column:auto}}
-.tpl .dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:18px;color:#fff}
+.tpl .dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:Cinzel,Georgia,serif;font-weight:700;font-size:20px;color:var(--vase);background:var(--red);box-shadow:inset 0 0 0 3px var(--vase),inset 0 0 0 5px var(--red)}
+.tpl .dot.k{background:var(--vase);color:var(--red);box-shadow:inset 0 0 0 3px var(--red),inset 0 0 0 5px var(--vase)}
 .daily{display:flex;align-items:center;gap:12px}
 .check{width:30px;height:30px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;flex:none}
 .check.on{background:var(--grn);border-color:var(--grn);color:#fff}
@@ -107,7 +114,7 @@ label.l{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 .rec .st{font-size:13px;font-weight:600;display:block;margin-top:2px}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.kpi .n{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:28px;line-height:1.1;white-space:nowrap}
+.kpi .n{font-family:Cinzel,system-ui,sans-serif;font-weight:700;font-size:28px;line-height:1.1;white-space:nowrap}
 .kpi .k{font-size:13px;color:var(--mut)}
 table.t{width:100%;border-collapse:collapse;font-size:14px}
 table.t th,table.t td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
@@ -117,7 +124,7 @@ table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;whi
 </style>
 <section class="view" id="v-prog">
   <div class="seg" id="progSeg" style="margin-bottom:12px">
-    <button data-p="sk" class="on">Superkomp.</button><button data-p="ex">1RM-Verlauf</button><button data-p="vol">Volumen</button><button data-p="calc">Rechner</button>
+    <button data-p="sk" class="on">Superkomp.</button><button data-p="ex">1RM</button><button data-p="vol">Volumen</button><button data-p="calc">Rechner</button>
   </div>
   <div id="progBody"></div>
 </section>
@@ -147,14 +154,14 @@ table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;whi
 .work.on{display:block}
 .wtop{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) max(4vw,16px) 10px}
 .wtop .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px}
-.clock{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:26px;font-variant-numeric:tabular-nums}
+.clock{font-family:Cinzel,system-ui,sans-serif;font-weight:700;font-size:26px;font-variant-numeric:tabular-nums}
 .rest{display:none;max-width:720px;margin:8px auto 0;border-radius:12px;background:var(--bluebg);color:var(--blue);padding:8px 10px;align-items:center;gap:8px}
-.rest.on{display:flex}.rest .rt{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums;min-width:3.2em}
+.rest.on{display:flex}.rest .rt{font-family:Cinzel,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums;min-width:3.2em}
 .rest .bar{flex:1;height:8px;border-radius:4px;background:rgba(127,127,127,.2);overflow:hidden}.rest .bar i{display:block;height:100%;background:var(--blue)}
 .rest.done{background:var(--grnbg);color:var(--grn)}.rest.done .bar i{background:var(--grn)}
 .wbody{max-width:720px;margin:0 auto;padding:14px max(4vw,16px) calc(120px + env(safe-area-inset-bottom))}
 .exc{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;box-shadow:var(--sh);overflow:hidden}
-.exc.ss{border-left:5px solid var(--yel)}
+.exc.ss{border-left:5px solid var(--blue)}
 .exh{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 12px 6px}
 .exh .thumb{width:52px;height:52px}
 .exh .nm{font-weight:600;line-height:1.25;text-align:left}
@@ -170,7 +177,7 @@ table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;whi
 .sets tr.dn td{background:var(--grnbg)}
 .sets .ok{width:44px;height:42px;border-radius:10px;border:2px solid var(--line);font-weight:700}
 .sets tr.dn .ok{background:var(--grn);border-color:var(--grn);color:#fff}
-.sets .no{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:18px}
+.sets .no{font-family:Cinzel,system-ui,sans-serif;font-weight:700;font-size:18px}
 .exf{display:flex;gap:6px;padding:6px 12px 12px;flex-wrap:wrap}
 </style>
 <div class="work" id="work" aria-live="polite">
@@ -197,7 +204,7 @@ table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;whi
 </div>
 
 <style>
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:3px solid var(--red);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--mut)}
 .tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs button.on{color:var(--red)}
