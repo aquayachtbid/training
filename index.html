@@ -66,7 +66,7 @@ label.l{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 <header class="top">
   <div class="plates" aria-hidden="true"><i style="background:var(--red)"></i><i style="background:var(--blue)"></i><i style="background:var(--yel)"></i><i style="background:var(--grn)"></i></div>
   <h1 id="ttl" style="font-size:26px">Training</h1>
-  <div class="sync" id="sync"><b></b><span>Lädt…</span></div>
+  <div class="sync" id="sync"><b></b><span>Lädt…</span></div><button class="btn s" id="lockBtn" aria-label="App sperren" title="App sperren" style="padding:0 10px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
 </header>
 
 <style>
@@ -220,8 +220,9 @@ table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;whi
 <div class="sheetbg" id="sheetbg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
 
+<script src="auth.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
-<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
+<script>if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!window.__r){window.__r=1;location.reload()}});addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
 </body>
 </html>

@@ -34,8 +34,8 @@ const allEx = () => Object.values(EXMAP);
 /* ---------- Speichern: Gerät + Cloud (db) ---------- */
 const LS = 'lm_train_v1';
 let col = null, dirty = new Set(), flushT = null, writing = false;
-function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { toast('Speicher auf dem Handy ist voll. Bitte eine Sicherung als Datei speichern.'); } }
-function loadLocal() { try { const t = localStorage.getItem(LS); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+function saveLocal() { LMAuth.save(JSON.stringify(S)).catch(() => toast('Speichern fehlgeschlagen. Bitte eine Sicherung als Datei speichern.')); }
+function loadLocal() { return window.LMAuth ? LMAuth.data : null; }
 const monthKey = t => { const d = new Date(t); return 'w_' + d.getFullYear() + '-' + pad(d.getMonth() + 1); };
 function docBody(k) {
   const u = S.upd[k] || 0;
@@ -74,7 +74,7 @@ async function flush() {
 }
 function setSync(st) {
   const el = $('#sync'); el.className = 'sync ' + ({ok: 'ok', loc: 'ok', err: 'loc'}[st] || '');
-  el.querySelector('span').textContent = {ok: 'Gespeichert', loc: 'Auf dem Handy gespeichert', err: 'Speichern fehlgeschlagen', busy: 'Speichert…'}[st] || '';
+  el.querySelector('span').textContent = {ok: 'Gespeichert', loc: 'Gespeichert', err: 'Speichern fehlgeschlagen', busy: 'Speichert…'}[st] || '';
 }
 function normalize() {
   S.templates = S.templates || clone(LM.DEFAULT_TEMPLATES);
@@ -583,7 +583,7 @@ function renderHist() {
   const last10 = ws.slice(0, 10).filter(w => w.score !== undefined);
   const avg = last10.length ? Math.round(last10.reduce((a, w) => a + w.score, 0) / last10.length) : null;
   $('#histStats').innerHTML = `<div class="kpis"><div class="kpi"><div class="n">${S.workouts.length}</div><div class="k">Trainings gesamt</div></div><div class="kpi"><div class="n">${wk}/4</div><div class="k">Diese Woche</div></div><div class="kpi"><div class="n">${avg ?? '–'}</div><div class="k">Ø Bewertung (10)</div></div></div>`;
-  if (!ws.length) { $('#histList').innerHTML = '<div class="card empty">Noch keine Workouts. Starte unter Training dein erstes.</div><button class="btn full" id="backup">Daten aus der alten App übernehmen</button>'; return; }
+  if (!ws.length) { $('#histList').innerHTML = '<div class="card empty">Noch keine Workouts. Starte unter Training dein erstes.</div><button class="btn full" id="backup">Daten aus der alten App übernehmen</button><button class="btn g full" id="pwBtn">Passwort ändern</button>'; return; }
   let html = '', curM = '';
   ws.forEach(w => {
     const m = new Date(w.start).toLocaleDateString('de-DE', {month: 'long', year: 'numeric'});
@@ -594,11 +594,11 @@ function renderHist() {
       ${w.score !== undefined ? `<span class="num" style="font-size:28px;color:${scoreCol(w.score)}">${w.score}</span>` : ''}</button>`;
   });
   const lb = S.settings.lastBackup, old = !lb || Date.now() - lb > 7 * DAY;
-  $('#histList').innerHTML = html + (old ? `<div class="card" style="background:var(--yelbg);border-color:transparent"><b>Sicherung empfohlen</b><div class="sm">${lb ? 'Letzte Sicherung ' + ago(lb) + '.' : 'Du hast noch keine Sicherung gespeichert.'} Deine Daten liegen nur auf diesem Handy.</div><button class="btn p s" id="backup" style="margin-top:8px">Jetzt sichern</button></div>` : '<button class="btn g full" id="backup">Daten sichern oder übertragen</button>');
+  $('#histList').innerHTML = html + (old ? `<div class="card" style="background:var(--yelbg);border-color:transparent"><b>Sicherung empfohlen</b><div class="sm">${lb ? 'Letzte Sicherung ' + ago(lb) + '.' : 'Du hast noch keine Sicherung gespeichert.'} Deine Daten liegen nur auf diesem Handy.</div><button class="btn p s" id="backup" style="margin-top:8px">Jetzt sichern</button></div>` : '<button class="btn g full" id="backup">Daten sichern oder übertragen</button>') + '<button class="btn g full" id="pwBtn">Passwort ändern</button>';
 }
 function openBackup() {
   const data = JSON.stringify({v: 1, templates: S.templates, customEx: S.customEx, workouts: S.workouts, weights: S.weights, measures: S.measures, settings: S.settings});
-  openSheet(`${sheetHead('Daten sichern')}<p class="sm">Deine Daten liegen nur auf diesem Handy. Speichere regelmäßig eine Sicherung als Datei, zum Beispiel einmal pro Woche, damit nichts verloren geht, wenn du den Browser-Speicher löschst oder ein neues Handy bekommst.</p>
+  openSheet(`${sheetHead('Daten sichern')}<p class="sm">Deine Daten liegen verschlüsselt nur auf diesem Handy. Die Sicherungsdatei ist nicht verschlüsselt, bewahre sie also gut auf. Speichere regelmäßig eine Sicherung als Datei, zum Beispiel einmal pro Woche, damit nichts verloren geht, wenn du den Browser-Speicher löschst oder ein neues Handy bekommst.</p>
     <button class="btn p full" id="bkFile">Sicherung als Datei speichern</button><label class="btn full" for="bkPick" style="margin:8px 0 14px">Sicherungsdatei laden</label><input type="file" id="bkPick" accept=".json,application/json" hidden>
     <textarea class="f" id="bkOut" rows="4" readonly>${esc(data)}</textarea><button class="btn b full" id="bkCopy" style="margin-top:8px">Sicherung kopieren</button>
     <label class="l" for="bkIn">Sicherung einfügen</label><textarea class="f" id="bkIn" rows="4" placeholder="Kopierte Sicherung hier einfügen"></textarea>
@@ -623,7 +623,24 @@ function openBackup() {
     $('#bkPick', sh).onchange = async e => { const f = e.target.files[0]; if (!f) return; $('#bkIn', sh).value = await f.text(); $('#bkLoad', sh).click(); };
   });
 }
-$('#histList').addEventListener('click', e => { if (e.target.closest('#backup')) return openBackup(); const b = e.target.closest('[data-w]'); if (!b) return; const w = S.workouts.find(x => x.id === b.dataset.w); if (w) showResult(w, rate(w), false); });
+function openPw() {
+  openSheet(`${sheetHead('Passwort ändern')}<p class="sm mut">Angemeldet als ${esc(LMAuth.user())}</p>
+    <label class="l" for="pw0">Aktuelles Passwort</label><input class="f" id="pw0" type="password" autocomplete="current-password">
+    <label class="l" for="pw1">Neues Passwort (mindestens 6 Zeichen)</label><input class="f" id="pw1" type="password" autocomplete="new-password">
+    <label class="l" for="pw2">Neues Passwort wiederholen</label><input class="f" id="pw2" type="password" autocomplete="new-password">
+    <button class="btn p full" id="pwSave" style="margin-top:12px">Passwort ändern</button>`, sh => {
+    $('#pwSave', sh).onclick = async () => {
+      const o = $('#pw0', sh).value, n = $('#pw1', sh).value;
+      if (n.length < 6) return toast('Das neue Passwort braucht mindestens 6 Zeichen');
+      if (n !== $('#pw2', sh).value) return toast('Die neuen Passwörter stimmen nicht überein');
+      $('#pwSave', sh).disabled = true;
+      const err = await LMAuth.changePassword(o, n, JSON.stringify(S));
+      if (err) { $('#pwSave', sh).disabled = false; return toast(err); }
+      closeSheet(); toast('Passwort geändert');
+    };
+  });
+}
+$('#histList').addEventListener('click', e => { if (e.target.closest('#pwBtn')) return openPw(); if (e.target.closest('#backup')) return openBackup(); const b = e.target.closest('[data-w]'); if (!b) return; const w = S.workouts.find(x => x.id === b.dataset.w); if (w) showResult(w, rate(w), false); });
 
 /* ---------- Fortschritt ---------- */
 let prog = 'sk', skSel = 'chest', exSel = null;
@@ -744,5 +761,6 @@ $('#work').addEventListener('click', unlockAudio);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 window.addEventListener('pagehide', saveLocal);
 setSync('busy');
-initStore();
+$('#lockBtn').onclick = () => LMAuth.lock();
+LMAuth.start(initStore);
 }
