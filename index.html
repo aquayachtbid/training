@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lifemaxxing Training</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#151515">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:'Inter';font-weight:400;font-style:normal;font-display:swap;src:url(inter-400.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:500;font-style:normal;font-display:swap;src:url(inter-500.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;font-style:normal;font-display:swap;src:url(inter-600.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-style:normal;font-display:swap;src:url(barlow-600.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-style:normal;font-display:swap;src:url(barlow-700.woff2) format('woff2')}
+/* VOICE: fokussiertes Trainingswerkzeug, direkt und motivierend, ohne Schnickschnack.
+   IDEA: Hantelscheiben im Studio – die Farben der Wettkampfscheiben ordnen alles (rot 25, blau 20, gelb 15, grün 10).
+   PICTURE: das laufende Workout selbst; Muskelkarte und Superkompensationskurve als eigene Grafiken.
+   COLOUR and TYPE: weiß/graphit, Rot als Hauptakzent, Blau als Stütze, Gelb für Supersätze, Grün für "bereit"; Barlow Condensed für Zahlen, Inter für Text.
+   LAYOUT: eine Spalte bis 720px, Tab-Leiste unten wie eine App, Karten pro Übung, Satz-Zeilen als Raster. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f3f0,#101113);--card:light-dark(#fff,#1a1b1e);--card2:light-dark(#f7f7f4,#222327);
+--ink:light-dark(#151515,#eceae6);--mut:light-dark(#62666c,#9a9ea6);--line:light-dark(#e1e1da,#2c2e33);
+--red:light-dark(#d9301f,#ff5a48);--redbg:light-dark(#fde8e5,#3a1714);--blue:light-dark(#1d5ad1,#6b97ff);--bluebg:light-dark(#e6eefc,#172340);
+--yel:light-dark(#b98a00,#f2c230);--yelbg:light-dark(#fff5d6,#352b0c);--grn:light-dark(#178a4c,#3fcf82);--grnbg:light-dark(#e3f5ea,#10301f);
+--body0:light-dark(#e4e4de,#2a2c31);--body1:light-dark(#cfcfc7,#3b3e45);--sh:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.05)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;letter-spacing:.01em}
+h1{font-size:32px;line-height:1.05;margin:0}h2{font-size:24px;line-height:1.1;margin:0 0 10px}h3{font-size:19px;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) max(4vw,16px) 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.top .plates{display:flex;gap:3px}.top .plates i{width:7px;height:26px;border-radius:2px;display:block}
+.sync{margin-left:auto;font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sync b{width:8px;height:8px;border-radius:50%;background:var(--mut);display:inline-block}
+.sync.ok b{background:var(--grn)}.sync.loc b{background:var(--yel)}
+main{max-width:720px;margin:0 auto;padding:16px max(4vw,16px) calc(110px + env(safe-area-inset-bottom))}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grow{flex:1}
+.mut{color:var(--mut)}.sm{font-size:14px}.xs{font-size:13px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.p{background:var(--red);border-color:var(--red);color:#fff}.btn.b{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.g{background:none;border-color:transparent;color:var(--blue)}.btn.d{color:var(--red)}
+.btn.full{width:100%}.btn.s{min-height:36px;padding:0 12px;font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--card2);border:1px solid var(--line);white-space:nowrap}
+.chip.r{background:var(--redbg);color:var(--red);border-color:transparent}.chip.b{background:var(--bluebg);color:var(--blue);border-color:transparent}
+.chip.y{background:var(--yelbg);color:var(--yel);border-color:transparent}.chip.g{background:var(--grnbg);color:var(--grn);border-color:transparent}
+input.f,select.f,textarea.f{width:100%;min-height:44px;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2)}
+label.l{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.empty{padding:28px 16px;text-align:center;color:var(--mut)}
+.seg{display:flex;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:4px;overflow-x:auto}
+.seg button{flex:1 0 auto;min-height:38px;border-radius:9px;font-weight:600;font-size:14px;padding:0 10px;white-space:nowrap;color:var(--mut)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+</style>
+<header class="top">
+  <div class="plates" aria-hidden="true"><i style="background:var(--red)"></i><i style="background:var(--blue)"></i><i style="background:var(--yel)"></i><i style="background:var(--grn)"></i></div>
+  <h1 id="ttl" style="font-size:26px">Training</h1>
+  <div class="sync" id="sync"><b></b><span>Lädt…</span></div>
+</header>
+
+<style>
+.hero{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.hero .big{font-size:44px;line-height:1;font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700}
+.hero>*{position:relative}.hero:before{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;border:22px solid var(--redbg)}
+.tpl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center}.tpl .acts{grid-column:2;justify-content:flex-start;gap:6px}@media(min-width:560px){.tpl{grid-template-columns:auto minmax(0,1fr) auto}.tpl .acts{grid-column:auto}}
+.tpl .dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:18px;color:#fff}
+.daily{display:flex;align-items:center;gap:12px}
+.check{width:30px;height:30px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;flex:none}
+.check.on{background:var(--grn);border-color:var(--grn);color:#fff}
+</style>
+<main>
+<section class="view on" id="v-train">
+  <div id="trainHero"></div>
+  <div class="card daily" id="dailyCard"></div>
+  <div class="row" style="margin:18px 0 8px"><h2 class="grow" style="margin:0">Vorlagen</h2><button class="btn s" id="newTpl">Neue Vorlage</button></div>
+  <div id="tplList"></div>
+  <button class="btn full" id="emptyWorkout" style="margin-top:4px">Leeres Workout starten</button>
+</section>
+
+<section class="view" id="v-hist">
+  <div id="histStats"></div>
+  <div id="histList"></div>
+</section>
+
+<style>
+.fig{position:relative;height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig.t{height:200px}
+.bars .br{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:14px;margin:7px 0}
+.bars .tr{height:14px;background:var(--card2);border-radius:7px;position:relative;overflow:hidden}
+.bars .tr i{position:absolute;inset:0 auto 0 0;border-radius:7px}
+.bars .tr .zone{position:absolute;top:0;bottom:0;background:var(--grnbg);border-left:1px dashed var(--grn);border-right:1px dashed var(--grn)}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rec{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.rec button{text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);min-height:64px}
+.rec button.on{outline:2px solid var(--blue)}
+.rec .st{font-size:13px;font-weight:600;display:block;margin-top:2px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi .n{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:28px;line-height:1.1;white-space:nowrap}
+.kpi .k{font-size:13px;color:var(--mut)}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+</style>
+<section class="view" id="v-prog">
+  <div class="seg" id="progSeg" style="margin-bottom:12px">
+    <button data-p="sk" class="on">Superkomp.</button><button data-p="ex">1RM-Verlauf</button><button data-p="vol">Volumen</button><button data-p="calc">Rechner</button>
+  </div>
+  <div id="progBody"></div>
+</section>
+
+<section class="view" id="v-body">
+  <div class="seg" id="bodySeg" style="margin-bottom:12px"><button data-b="w" class="on">Körpergewicht</button><button data-b="m">Umfänge</button></div>
+  <div id="bodyBody"></div>
+</section>
+
+<style>
+.exl{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.mm{display:block;width:100%;height:auto}
+.mm .b0{fill:var(--body0)}.mm .m{fill:var(--body1)}.mm .p{fill:var(--red)}.mm .s{fill:var(--red);fill-opacity:.38}.mm .hd{fill:var(--body0)}
+.thumb{width:56px;height:56px;border-radius:10px;background:var(--card2);border:1px solid var(--line);padding:3px;display:block;overflow:hidden}.thumb .mm{width:100%;height:100%}
+.steps{padding-left:20px;margin:8px 0}.steps li{margin:6px 0}
+</style>
+<section class="view" id="v-ex">
+  <input class="f" id="exSearch" placeholder="Übung suchen" style="margin-bottom:10px">
+  <div class="card" style="padding:4px 12px" id="exList"></div>
+  <button class="btn full" id="newEx">Eigene Übung anlegen</button>
+</section>
+</main>
+
+<style>
+/* Aktives Workout */
+.work{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;display:none}
+.work.on{display:block}
+.wtop{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) max(4vw,16px) 10px}
+.wtop .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.clock{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:26px;font-variant-numeric:tabular-nums}
+.rest{display:none;max-width:720px;margin:8px auto 0;border-radius:12px;background:var(--bluebg);color:var(--blue);padding:8px 10px;align-items:center;gap:8px}
+.rest.on{display:flex}.rest .rt{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums;min-width:3.2em}
+.rest .bar{flex:1;height:8px;border-radius:4px;background:rgba(127,127,127,.2);overflow:hidden}.rest .bar i{display:block;height:100%;background:var(--blue)}
+.rest.done{background:var(--grnbg);color:var(--grn)}.rest.done .bar i{background:var(--grn)}
+.wbody{max-width:720px;margin:0 auto;padding:14px max(4vw,16px) calc(120px + env(safe-area-inset-bottom))}
+.exc{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;box-shadow:var(--sh);overflow:hidden}
+.exc.ss{border-left:5px solid var(--yel)}
+.exh{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 12px 6px}
+.exh .thumb{width:52px;height:52px}
+.exh .nm{font-weight:600;line-height:1.25;text-align:left}
+.hint{margin:0 12px 6px;font-size:13px;padding:6px 10px;border-radius:8px}
+.sets{width:100%;border-collapse:collapse;font-size:15px}
+.sets th{font-size:12px;color:var(--mut);font-weight:500;padding:4px 2px;text-align:center}
+.sets td{padding:4px 2px;text-align:center}
+.sets td:first-child,.sets th:first-child{padding-left:12px;width:34px}
+.sets td:last-child,.sets th:last-child{padding-right:12px;width:56px}
+.sets .prev{font-size:13px;color:var(--mut);white-space:nowrap;width:74px}
+.sets input{width:100%;max-width:76px;min-height:42px;text-align:center;font-size:16px;border-radius:9px;border:1px solid var(--line);background:var(--card2);padding:0 2px}
+.sets select{min-height:42px;font-size:15px;border-radius:9px;border:1px solid var(--line);background:var(--card2);width:100%;max-width:56px}
+.sets tr.dn td{background:var(--grnbg)}
+.sets .ok{width:44px;height:42px;border-radius:10px;border:2px solid var(--line);font-weight:700}
+.sets tr.dn .ok{background:var(--grn);border-color:var(--grn);color:#fff}
+.sets .no{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:18px}
+.exf{display:flex;gap:6px;padding:6px 12px 12px;flex-wrap:wrap}
+</style>
+<div class="work" id="work" aria-live="polite">
+  <div class="wtop">
+    <div class="in">
+      <button class="btn s" id="wHide" aria-label="Workout ausblenden">Ausblenden</button>
+      <div class="grow"><div style="font-weight:600;line-height:1.2" id="wName"></div><div class="xs mut" id="wSub"></div></div>
+      <div class="clock" id="wClock">0:00</div>
+      <button class="btn p s" id="wFinish">Beenden</button>
+    </div>
+    <div class="rest" id="rest">
+      <div class="rt" id="restT">0:00</div>
+      <div class="bar"><i id="restBar"></i></div>
+      <button class="btn s" data-rest="-15">−15</button><button class="btn s" data-rest="15">+15</button><button class="btn s" data-rest="0">Stopp</button>
+    </div>
+  </div>
+  <div class="wbody">
+    <div id="wList"></div>
+    <button class="btn full" id="wAddEx">Übung hinzufügen</button>
+    <label class="l" for="wNote">Notiz zum Training</label>
+    <textarea class="f" id="wNote" rows="2" placeholder="z. B. Schlaf schlecht, Schulter etwas gezwickt"></textarea>
+    <button class="btn d full" id="wCancel" style="margin-top:14px">Workout verwerfen</button>
+  </div>
+</div>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--mut)}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:var(--red)}
+.sheetbg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
+.sheetbg.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px max(4vw,16px) calc(24px + env(safe-area-inset-bottom))}
+.sheet .sh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:500;display:none;max-width:90vw}
+.toast.on{display:block}
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.ring{width:110px;height:110px}
+</style>
+<nav class="tabs" id="tabs">
+  <button data-v="train" class="on"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Training</button>
+  <button data-v="hist"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Verlauf</button>
+  <button data-v="prog"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M7 15l4-4 3 3 5-6"/></svg>Fortschritt</button>
+  <button data-v="body"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M7 10h10M12 10v5M12 15l-3 6M12 15l3 6"/></svg>Körper</button>
+  <button data-v="ex"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/></svg>Übungen</button>
+</nav>
+<div class="sheetbg" id="sheetbg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
+</body>
+</html>
