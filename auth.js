@@ -23,7 +23,7 @@ const lockState = () => { try { return JSON.parse(get(K_LOCK)) || {fails: 0, unt
 /* Oberfläche */
 const css = document.createElement('style');
 css.textContent = `#auth{position:fixed;inset:0;z-index:100;background:var(--bg);overflow-y:auto;display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 40px) 20px 40px}
-#auth .box{width:100%;max-width:420px}#auth .emb{width:72px;height:72px;margin-bottom:14px}#auth .wm{font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.18em;color:var(--red);font-size:14px;margin-bottom:4px}#auth .gr{color:var(--mut);font-size:13px;font-style:italic;margin:2px 0 12px}#auth .mq{height:10px;background:var(--red);-webkit-mask:var(--meander) repeat-x 0 0/20px 10px;mask:var(--meander) repeat-x 0 0/20px 10px;opacity:.85;margin:18px 0 6px}
+#auth .box{width:100%;max-width:420px}#auth .emb{width:72px;height:72px;margin-bottom:14px}#auth .wm{font-family:var(--disp);font-weight:var(--dispw);letter-spacing:.18em;color:var(--red);font-size:14px;margin-bottom:4px}#auth .gr{color:var(--mut);font-size:13px;font-style:italic;margin:2px 0 12px}#auth .mq{height:10px;background:var(--red);-webkit-mask:var(--meander) repeat-x 0 0/20px 10px;mask:var(--meander) repeat-x 0 0/20px 10px;opacity:.85;margin:18px 0 6px}
 #auth h1{font-size:38px;margin-bottom:6px}#auth .err{color:var(--red);font-weight:600;min-height:24px;margin:10px 0 0}#auth .lock{background:var(--redbg);color:var(--red);border-radius:12px;padding:14px;margin-top:14px;font-weight:600}
 #auth .lnk{background:none;border:0;color:var(--blue);font-weight:600;padding:12px 0;min-height:44px}`;
 document.head.appendChild(css);

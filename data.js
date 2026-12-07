@@ -204,8 +204,5 @@ LM.BODY = {
   ]
 };
 
-/* Emblem: die Keule des Herakles auf einer Terrakotta-Scheibe, schwarzfigurig */
-LM.EMBLEM = '<svg viewBox="0 0 40 40" width="100%" height="100%" role="img" aria-label="Herakles"><circle cx="20" cy="20" r="19" fill="var(--red)"/><circle cx="20" cy="20" r="16.2" fill="none" stroke="#16110e" stroke-width="1.4" stroke-dasharray="2 1.6"/>' +
-  '<g transform="rotate(35 20 20)" fill="#16110e"><path d="M19,35.5 L21,35.5 L23.4,11.5 Q23.8,5.4 20,5.4 Q16.2,5.4 16.6,11.5 Z"/>' +
-  '<circle cx="17.3" cy="27" r="1"/><circle cx="16.7" cy="20.5" r="1.3"/><circle cx="16.3" cy="14" r="1.5"/><circle cx="22.7" cy="23.5" r="1.1"/><circle cx="23.3" cy="17" r="1.4"/><circle cx="23.7" cy="10.6" r="1.5"/><circle cx="18.4" cy="6.6" r="1"/>' +
-  '<rect x="18.6" y="31" width="2.8" height="0.8" fill="var(--red)"/><rect x="18.7" y="32.8" width="2.6" height="0.8" fill="var(--red)"/></g></svg>';
+/* Emblem: korinthischer Helm mit Helmbusch */
+LM.EMBLEM = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="100%" height="100%" role="img" aria-label="Herakles"><circle cx="20" cy="20" r="19" fill="var(--red)"/><circle cx="20" cy="20" r="17.5" fill="none" stroke="var(--emb)" stroke-width=".8" stroke-opacity=".5"/><g transform="translate(4 5.4) scale(.8)"><path fill="var(--emb)" d="M13.2,11.6 C12,3.6 15.6,0 20,0 C24.4,0 28,3.6 26.8,11.6 Z"/><path d="M15.4,4V10.6M17.7,2.2V10.6M20,1.4V10.6M22.3,2.2V10.6M24.6,4V10.6" stroke="var(--red)" stroke-width=".6" fill="none"/><path fill="var(--emb)" d="M20,9 C27,9 31.2,13.6 31.2,20.6 C31.2,26 29.6,30.8 26.4,34.2 Q25,35.4 23,35.4 L17,35.4 Q15,35.4 13.6,34.2 C10.4,30.8 8.8,26 8.8,20.6 C8.8,13.6 13,9 20,9 Z"/><path fill="var(--red)" d="M10.8,19.6 Q15,17.6 18.7,19 L21.3,19 Q25,17.6 29.2,19.6 L29.2,21.2 Q25,22.6 21.6,22.2 L22.7,36.6 L17.3,36.6 L18.4,22.2 Q15,22.6 10.8,21.2 Z"/><path d="M13.4,11.4 Q20,9.4 26.6,11.4" stroke="var(--red)" stroke-width=".8" fill="none"/><path fill="var(--emb)" d="M19.1,18.6 L20.9,18.6 L20.9,27.6 Q20,28.8 19.1,27.6 Z"/><path d="M11.4,16.2 Q20,12.6 28.6,16.2" stroke="var(--red)" stroke-width=".7" fill="none"/></g></svg>';

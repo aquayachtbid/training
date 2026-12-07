@@ -83,6 +83,7 @@ function normalize() {
   const del = new Set(S.deleted); S.workouts = S.workouts.filter(w => !del.has(w.id));
   S.workouts.sort((a, b) => a.start - b.start);
   buildEx();
+  if (S.settings.skin) applySkin(S.settings.skin);
 }
 async function initStore() {
   const loc = loadLocal();
@@ -312,7 +313,7 @@ function laborsSvg(done) {
     const p = (a, r) => (c + r * Math.cos(a)).toFixed(2) + ',' + (c + r * Math.sin(a)).toFixed(2);
     o += `<path d="M${p(a0, R)} A${R},${R} 0 0 1 ${p(a1, R)}" fill="none" stroke="${i < done ? 'var(--red)' : 'var(--line)'}" stroke-width="10" stroke-linecap="butt"/>`;
   }
-  return `<svg class="labors" viewBox="0 0 112 112" role="img" aria-label="${done} von 12 Arbeiten in diesem Zyklus">${o}<text x="56" y="58" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-weight="700" font-size="24" fill="var(--ink)">${done}/12</text><text x="56" y="74" text-anchor="middle" font-size="10" fill="var(--mut)">Arbeiten</text></svg>`;
+  return `<svg class="labors" viewBox="0 0 112 112" role="img" aria-label="${done} von 12 Arbeiten in diesem Zyklus">${o}<text x="56" y="58" text-anchor="middle" style="font-family:var(--disp);font-weight:var(--dispw)" font-size="24" fill="var(--ink)">${done}/12</text><text x="56" y="74" text-anchor="middle" font-size="10" fill="var(--mut)">Arbeiten</text></svg>`;
 }
 function renderTrain() {
   const wk = S.workouts.filter(w => w.start >= weekStart(Date.now())).length;
@@ -496,7 +497,7 @@ function finish() {
   showResult(w, r, true);
   if (S.workouts.length % 12 === 0) setTimeout(() => toast('Zwölf Arbeiten vollbracht. Zyklus ' + (S.workouts.length / 12) + ' abgeschlossen!'), 600);
 }
-function ringSvg(v, c) { const R = 46, C = 2 * Math.PI * R; return `<svg class="ring" viewBox="0 0 110 110"><circle cx="55" cy="55" r="${R}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="55" cy="55" r="${R}" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C * v / 100} ${C}" transform="rotate(-90 55 55)"/><text x="55" y="64" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-weight="700" font-size="30" fill="var(--ink)">${v}</text></svg>`; }
+function ringSvg(v, c) { const R = 46, C = 2 * Math.PI * R; return `<svg class="ring" viewBox="0 0 110 110"><circle cx="55" cy="55" r="${R}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="55" cy="55" r="${R}" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C * v / 100} ${C}" transform="rotate(-90 55 55)"/><text x="55" y="64" text-anchor="middle" style="font-family:var(--disp);font-weight:var(--dispw)" font-size="30" fill="var(--ink)">${v}</text></svg>`; }
 const scoreCol = v => v >= 80 ? 'var(--grn)' : v >= 65 ? 'var(--blue)' : v >= 50 ? 'var(--yel)' : 'var(--red)';
 function showResult(w, r, fresh) {
   const parts = r.parts.map(([n, v, mx]) => `<div class="br"><span>${n}</span><span class="tr"><i style="width:${v / mx * 100}%;background:${scoreCol(v / mx * 100)}"></i></span><span class="v">${Math.round(v)}/${mx}</span></div>`).join('');
@@ -768,12 +769,36 @@ function renderBody() {
   }
 }
 
+/* ---------- Design und Einstellungen ---------- */
+const SKINS = [
+  {id: 'aegaeis', n: 'Ägäis', d: 'Frisch und sportlich, Blau und Weiß wie Santorini (Standard)', c: ['#f4f7fb', '#0d5eaf', '#f0b228']},
+  {id: 'marmor', n: 'Marmor & Gold', d: 'Hell und edel, wie ein Tempel in Olympia', c: ['#f7f6f3', '#8f6a14', '#1b1b1e']},
+  {id: 'bronze', n: 'Bronze & Patina', d: 'Dunkel, wie eine antike Bronzestatue bei Nacht', c: ['#101413', '#c98f4e', '#5fb9a3']},
+  {id: 'vase', n: 'Amphora', d: 'Terrakotta und Schwarz, das bisherige Design', c: ['#f4f2ee', '#b4501f', '#16110e']}
+];
+function applySkin(id) { if (!SKINS.some(s => s.id === id)) id = 'aegaeis'; document.documentElement.dataset.skin = id; try { localStorage.setItem('lm_skin', id); } catch (e) {} }
+function openSettings() {
+  const cur = document.documentElement.dataset.skin;
+  const extra = (window.LM_SETTINGS_EXTRA || []).map((x, i) => `<button class="btn full" data-x="${i}" style="margin-bottom:8px">${esc(x.label)}</button>`).join('');
+  openSheet(`${sheetHead('Einstellungen')}<h3 style="margin:4px 0 10px">Design</h3>
+    ${SKINS.map(s => `<button class="skin ${s.id === cur ? 'on' : ''}" data-skin="${s.id}"><span class="sw" aria-hidden="true">${s.c.map(c => `<i style="background:${c}"></i>`).join('')}</span><span><b>${esc(s.n)}</b><br><span class="xs mut">${esc(s.d)}</span></span><span class="chip ${s.id === cur ? 'g' : ''}">${s.id === cur ? 'Aktiv' : 'Wählen'}</span></button>`).join('')}
+    <h3 style="margin:16px 0 10px">Daten und Sicherheit</h3>${extra}<button class="btn full" id="setBackup">Daten sichern oder übertragen</button>`, sh => {
+    sh.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.skin) { applySkin(b.dataset.skin); S.settings.skin = b.dataset.skin; mark('meta'); renderView(); openSettings(); toast('Design: ' + SKINS.find(s => s.id === b.dataset.skin).n); }
+      if (b.dataset.x !== undefined) { closeSheet(); window.LM_SETTINGS_EXTRA[+b.dataset.x].fn(); }
+      if (b.id === 'setBackup') openBackup();
+    };
+  });
+}
+$('#gear').onclick = openSettings;
+
 /* ---------- Start ---------- */
 $('#emb').innerHTML = LM.EMBLEM;
 $('#work').addEventListener('click', unlockAudio);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 window.addEventListener('pagehide', saveLocal);
 setSync('busy');
-$('#lockBtn').onclick = () => LMAuth.lock();
+window.LM_SETTINGS_EXTRA = [{label: 'App jetzt sperren', fn: () => LMAuth.lock()}, {label: 'Passwort ändern', fn: openPw}];
 LMAuth.start(initStore);
 }
