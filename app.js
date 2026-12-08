@@ -73,7 +73,7 @@ async function flush() {
   }
 }
 function setSync(st) {
-  const el = $('#sync'); el.className = 'sync ' + ({ok: 'ok', loc: 'ok', err: 'loc'}[st] || '');
+  const el = $('#sync'); el.className = 'sync' + (st === 'err' ? ' err' : '');
   el.querySelector('span').textContent = {ok: 'Gespeichert', loc: 'Gespeichert', err: 'Speichern fehlgeschlagen', busy: 'Speichert…'}[st] || '';
 }
 function normalize() {
@@ -219,7 +219,7 @@ function skStatus(g, ses) {
 
 /* ---------- Muskelkarte ---------- */
 const FRONT = new Set(LM.BODY.front.map(x => x[0])), BACK = new Set(LM.BODY.back.map(x => x[0]));
-function mm(ex, mode) {
+function mm(ex, mode, view) {
   const p = new Set(ex.p), s = new Set(ex.s);
   const fig = (cx, parts) => {
     let o = `<g transform="translate(${cx},6)"><ellipse class="hd" cx="0" cy="13" rx="9" ry="11"/>`;
@@ -231,7 +231,7 @@ function mm(ex, mode) {
   };
   const label = 'Muskelkarte ' + esc(ex.n);
   if (mode === 'thumb') {
-    const back = ex.p.some(k => BACK.has(k) && !FRONT.has(k));
+    const back = view ? view === 'back' : ex.p.some(k => BACK.has(k) && !FRONT.has(k));
     return `<svg class="mm" viewBox="10 4 80 200" role="img" aria-label="${label}">${back ? fig(50, LM.BODY.back) : fig(50, LM.BODY.front)}</svg>`;
   }
   return `<svg class="mm" viewBox="0 0 200 206" role="img" aria-label="${label}">${fig(50, LM.BODY.front)}${fig(150, LM.BODY.back)}</svg>`;
@@ -306,26 +306,36 @@ function nextTemplate() {
   for (let i = S.workouts.length - 1; i >= 0; i--) { const k = ids.indexOf(S.workouts[i].tplId); if (k >= 0) return S.templates[(k + 1) % ids.length]; }
   return S.templates[0];
 }
-function laborsSvg(done) {
+const CLOCK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+function tplMuscles(items, name) {
+  const w = {};
+  items.forEach(it => { const ex = EX(it.ex), n = typeof it.sets === 'number' ? it.sets : it.sets.length; ex.p.forEach(g => w[g] = (w[g] || 0) + n); ex.s.forEach(g => w[g] = (w[g] || 0) + n * 0.4); });
+  const p = Object.keys(w).filter(g => w[g] >= 2.5), s = Object.keys(w).filter(g => w[g] > 0 && w[g] < 2.5);
+  let f = 0, b = 0; p.forEach(g => { const fr = FRONT.has(g), bk = BACK.has(g); if (fr && !bk) f += w[g]; if (bk && !fr) b += w[g]; });
+  return {n: name || 'Training', p, s, view: b > f ? 'back' : 'front'};
+}
+function medal(items, name, letter) { const m = tplMuscles(items, name); return `<div class="med" aria-hidden="true">${mm(m, 'thumb', m.view)}${letter ? `<span class="gl">${letter}</span>` : ''}</div>`; }
+function laborsSvg(done, items, name) {
   const R = 46, c = 56, seg = Math.PI * 2 / 12, gap = 0.09; let o = '';
   for (let i = 0; i < 12; i++) {
     const a0 = -Math.PI / 2 + i * seg + gap / 2, a1 = a0 + seg - gap;
     const p = (a, r) => (c + r * Math.cos(a)).toFixed(2) + ',' + (c + r * Math.sin(a)).toFixed(2);
     o += `<path d="M${p(a0, R)} A${R},${R} 0 0 1 ${p(a1, R)}" fill="none" stroke="${i < done ? 'var(--red)' : 'var(--line)'}" stroke-width="10" stroke-linecap="butt"/>`;
   }
-  return `<svg class="labors" viewBox="0 0 112 112" role="img" aria-label="${done} von 12 Arbeiten in diesem Zyklus">${o}<text x="56" y="58" text-anchor="middle" style="font-family:var(--disp);font-weight:var(--dispw)" font-size="24" fill="var(--ink)">${done}/12</text><text x="56" y="74" text-anchor="middle" font-size="10" fill="var(--mut)">Arbeiten</text></svg>`;
+  const m = items ? tplMuscles(items, name) : null;
+  return `<div class="lab"><svg class="labors" viewBox="0 0 112 112" role="img" aria-label="${done} von 12 Arbeiten in diesem Zyklus">${o}</svg>${m ? `<div class="lfig">${mm(m, 'full')}</div>` : ''}</div>`;
 }
 function renderTrain() {
   const wk = S.workouts.filter(w => w.start >= weekStart(Date.now())).length;
-  const n = S.workouts.length, inC = n % 12, cyc = Math.floor(n / 12) + 1;
+  const n = S.workouts.length, inC = n % 12;
   let h;
   if (S.active) {
-    h = `<div class="hero"><div class="in"><div><div class="xs mut">Arbeit ${inC + 1} von 12 läuft seit ${fmtClock((Date.now() - S.active.start) / 1000)}</div><div class="big">${esc(S.active.name)}</div><button class="btn p" style="margin-top:12px" id="resume">Fortsetzen</button></div>${laborsSvg(inC)}</div></div>`;
+    h = `<div class="hero"><div class="in"><div><div class="xs mut">Arbeit ${inC + 1} von 12 läuft seit ${fmtClock((Date.now() - S.active.start) / 1000)}</div><div class="big">${esc(S.active.name)}</div><button class="btn p" style="margin-top:12px" id="resume">Fortsetzen</button></div>${laborsSvg(inC, S.active.items, S.active.name)}</div></div>`;
   } else {
     const nt = nextTemplate();
-    h = nt ? `<div class="hero"><div class="in"><div><div class="xs mut">Als Nächstes · Arbeit ${inC + 1} von 12</div><div class="big">${esc(nt.name)}</div><div class="mut sm">${esc(nt.sub || '')} · ca. ${estMin(nt)} Min.</div>
-      <button class="btn p" style="margin-top:14px" data-start="${esc(nt.id)}">Training starten</button></div>${laborsSvg(inC)}</div>
-      <div class="foot"><span class="chip ${wk >= 4 ? 'g' : ''}">${wk} von 4 Trainings diese Woche</span><span class="xs mut">Zyklus ${cyc} · ${n ? n + ' Arbeiten vollbracht' : 'Die erste Arbeit wartet'}</span></div></div>` : '';
+    h = nt ? `<div class="hero"><div class="in"><div><div class="xs mut">Als Nächstes · Arbeit ${inC + 1} von 12</div><div class="big">${esc(nt.name)}</div><div class="mut sm">${esc(nt.sub || '')}${nt.sub ? ' · ' : ''}<span style="white-space:nowrap">${CLOCK}${estMin(nt)} Min.</span></div>
+      <button class="btn p" style="margin-top:14px" data-start="${esc(nt.id)}">Training starten</button></div>${laborsSvg(inC, nt.items, nt.name)}</div>
+      <div class="foot"><span class="chip ${wk >= 4 ? 'g' : ''}">${wk} von 4 Trainings diese Woche</span></div></div>` : '';
   }
   $('#trainHero').innerHTML = h;
   const td = dayStr(), on = !!S.settings.dailies[td];
@@ -335,8 +345,8 @@ function renderTrain() {
     <button class="btn g s" data-info="chin_tuck">Anleitung</button>`;
   $('#tplList').innerHTML = S.templates.map((t, i) => {
     const last = [...S.workouts].reverse().find(w => w.tplId === t.id);
-    return `<div class="card tpl"><div class="dot ${i % 2 ? 'k' : ''}" aria-hidden="true">${GREEK[i % GREEK.length]}</div>
-      <div><h3>${esc(t.name)}</h3><div class="xs mut">${esc(t.sub || '')}${t.sub ? ' · ' : ''}${t.items.length} Übungen · ca. ${estMin(t)} Min.${last ? ' · ' + ago(last.start) : ''}</div></div>
+    return `<div class="card tpl">${medal(t.items, t.name, GREEK[i % GREEK.length])}
+      <div><h3>${esc(t.name)}</h3><div class="xs mut">${esc(t.sub || '')}${t.sub ? ' · ' : ''}${t.items.length} Übungen · <span style="white-space:nowrap">${CLOCK}${estMin(t)} Min.</span>${last ? ' · ' + ago(last.start) : ''}</div></div>
       <div class="row acts"><button class="btn s p" data-start="${esc(t.id)}">Start</button><button class="btn s g" data-edit="${esc(t.id)}">Bearbeiten</button></div></div>`;
   }).join('') + `<button class="btn g s" id="resetTpl">Standard-Vorlagen wiederherstellen</button>`;
 }
@@ -373,7 +383,7 @@ function drawEditor() {
   openSheet(`${sheetHead(edit.isNew ? 'Neue Vorlage' : 'Vorlage bearbeiten')}
     <label class="l" for="eName">Name</label><input class="f" id="eName" value="${esc(edit.name)}">
     <label class="l" for="eSub">Beschreibung</label><input class="f" id="eSub" value="${esc(edit.sub || '')}">
-    <div class="row" style="margin:14px 0 8px"><h3 class="grow">Übungen</h3><span class="xs mut">ca. ${estMin({items: edit.items})} Min.</span></div>
+    <div class="row" style="margin:14px 0 8px"><h3 class="grow">Übungen</h3><span class="xs mut">${CLOCK}${estMin({items: edit.items})} Min.</span></div>
     ${rows || '<div class="empty">Noch keine Übungen.</div>'}
     <button class="btn full" id="eAdd">Übung hinzufügen</button>
     <div class="row" style="margin-top:14px"><button class="btn p grow" id="eSave">Speichern</button>${edit.isNew ? '' : '<button class="btn d" id="eDel">Vorlage löschen</button>'}</div>`, sh => {
