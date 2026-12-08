@@ -1,7 +1,16 @@
 /* Anmeldung, Sperre nach 3 Fehlversuchen und Verschlüsselung der Daten (AES-GCM, Schlüssel aus dem Passwort per PBKDF2) */
 {
 const K_ACC = 'lm_acc', K_DATA = 'lm_data_enc', K_LOCK = 'lm_lock', K_PLAIN = 'lm_train_v1';
-const MAX_FAILS = 3, LOCK_MS = 24 * 3600e3, AUTOLOCK_MS = 30 * 60e3, ITER = 250000;
+const MAX_FAILS = 3, LOCK_MS = 24 * 3600e3, SESSION_MS = 60 * 60e3, ITER = 250000;
+/* Sitzung: Nach der Anmeldung bleibt man 1 Stunde angemeldet, auch wenn die App geschlossen wird.
+   Gespeichert wird nur der Schlüssel als nicht auslesbares CryptoKey-Objekt in IndexedDB, nie das Passwort. */
+const IDB = 'lm_auth', STORE = 's';
+let sessUntil = 0;
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open(IDB, 1); r.onupgradeneeded = () => r.result.createObjectStore(STORE); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function sessGet() { try { const db = await idb(); return await new Promise(res => { const g = db.transaction(STORE).objectStore(STORE).get('session'); g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); }); } catch (e) { return null; } }
+async function sessPut(v) { try { const db = await idb(); await new Promise(res => { const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).put(v, 'session'); tx.oncomplete = res; tx.onerror = res; tx.onabort = res; }); } catch (e) {} }
+async function sessClear() { sessUntil = 0; try { const db = await idb(); await new Promise(res => { const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).delete('session'); tx.oncomplete = res; tx.onerror = res; tx.onabort = res; }); } catch (e) {} }
+async function sessStart(k, salt) { sessUntil = Date.now() + SESSION_MS; await sessPut({key: k, until: sessUntil, salt}); }
 const te = new TextEncoder(), td = new TextDecoder();
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const put = (k, v) => localStorage.setItem(k, v);
@@ -57,7 +66,7 @@ function showCreate() {
       if (plain) { put(K_DATA, JSON.stringify(await enc(k, plain))); }
       put(K_ACC, JSON.stringify({v: 1, user: u, salt: b64(salt), check: await enc(k, 'lm-ok')}));
       del(K_PLAIN); del(K_LOCK);
-      key = k; open(plain ? JSON.parse(plain) : null);
+      key = k; await sessStart(k, b64(salt)); open(plain ? JSON.parse(plain) : null);
     } catch (er) { $a('#aB').disabled = false; $a('#aB').textContent = 'Konto anlegen'; $a('#aE').textContent = 'Das hat nicht geklappt. Bitte die App in Chrome über https öffnen.'; }
   };
 }
@@ -93,6 +102,7 @@ function showLogin(msg) {
     let data = null;
     try { const box = get(K_DATA); if (box) data = JSON.parse(await decr(k, JSON.parse(box))); }
     catch (er) { return showLogin('Die gespeicherten Daten konnten nicht entschlüsselt werden.'); }
+    await sessStart(k, a.salt);
     open(data);
   };
 }
@@ -107,10 +117,25 @@ function showForgot() {
   $a('#aBack').onclick = () => showLogin('');
   $a('#aR').onclick = () => {
     if ($a('#aC').value.trim().toUpperCase() !== 'LÖSCHEN') { $a('#aE').textContent = 'Bitte LÖSCHEN eingeben.'; return; }
-    [K_ACC, K_DATA, K_LOCK, K_PLAIN].forEach(del); location.reload();
+    [K_ACC, K_DATA, K_LOCK, K_PLAIN].forEach(del); sessClear().then(() => { try { indexedDB.deleteDatabase(IDB); } catch (e) {} location.reload(); });
   };
 }
 
+async function resume() {
+  const a = acc();
+  if (!a) return showCreate();
+  root.innerHTML = '<div class="box"><p class="mut">Lädt…</p></div>';
+  const se = await sessGet();
+  if (se && se.key && se.until > Date.now() && se.until - Date.now() <= SESSION_MS + 60e3 && se.salt === a.salt && !(lockState().until > Date.now())) {
+    try {
+      if ((await decr(se.key, a.check)) !== 'lm-ok') throw 0;
+      const box = get(K_DATA); const data = box ? JSON.parse(await decr(se.key, JSON.parse(box))) : null;
+      key = se.key; sessUntil = se.until; return open(data);
+    } catch (e) { /* ungültige Sitzung: neu anmelden */ }
+  }
+  await sessClear();
+  showLogin('');
+}
 function open(data) {
   clearInterval(tickT);
   root.remove();
@@ -123,7 +148,8 @@ function open(data) {
 let q = Promise.resolve();
 window.LMAuth = {
   data: null,
-  start(cb) { onOpen = cb; document.body.style.overflow = 'hidden'; if (!window.crypto || !crypto.subtle) { root.innerHTML = `<div class="box">${head('Nicht unterstützt', 'Bitte öffne die App über https in Chrome oder Samsung Internet.')}</div>`; return; } acc() ? showLogin('') : showCreate(); },
+  start(cb) { onOpen = cb; document.body.style.overflow = 'hidden'; if (!window.crypto || !crypto.subtle) { root.innerHTML = `<div class="box">${head('Nicht unterstützt', 'Bitte öffne die App über https in Chrome oder Samsung Internet.')}</div>`; return; } resume(); },
+  until() { return sessUntil; },
   save(json) { if (!key) return Promise.resolve(); q = q.then(async () => put(K_DATA, JSON.stringify(await enc(key, json)))); return q; },
   user() { const a = acc(); return a ? a.user : ''; },
   async changePassword(oldPw, newPw, json) {
@@ -133,10 +159,12 @@ window.LMAuth = {
     const salt = crypto.getRandomValues(new Uint8Array(16)), k = await derive(newPw, salt);
     put(K_DATA, JSON.stringify(await enc(k, json)));
     put(K_ACC, JSON.stringify({v: 1, user: a.user, salt: b64(salt), check: await enc(k, 'lm-ok')}));
-    key = k; return '';
+    key = k; await sessPut({key: k, until: sessUntil, salt: b64(salt)}); return '';
   },
-  lock() { location.reload(); }
+  async lock() { await q.catch(() => {}); await sessClear(); location.reload(); }
 };
-let hiddenAt = 0;
-document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (key && hiddenAt && Date.now() - hiddenAt > AUTOLOCK_MS) location.reload(); });
+/* Nach Ablauf der Stunde abmelden: beim Zurückkehren in die App und laufend während sie offen ist. Gespeicherte Daten bleiben erhalten. */
+function expireCheck() { if (key && sessUntil && Date.now() >= sessUntil) window.LMAuth.lock(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) expireCheck(); });
+setInterval(expireCheck, 15000);
 }

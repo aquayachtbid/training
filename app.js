@@ -782,7 +782,7 @@ function openSettings() {
   const extra = (window.LM_SETTINGS_EXTRA || []).map((x, i) => `<button class="btn full" data-x="${i}" style="margin-bottom:8px">${esc(x.label)}</button>`).join('');
   openSheet(`${sheetHead('Einstellungen')}<h3 style="margin:4px 0 10px">Design</h3>
     ${SKINS.map(s => `<button class="skin ${s.id === cur ? 'on' : ''}" data-skin="${s.id}"><span class="sw" aria-hidden="true">${s.c.map(c => `<i style="background:${c}"></i>`).join('')}</span><span><b>${esc(s.n)}</b><br><span class="xs mut">${esc(s.d)}</span></span><span class="chip ${s.id === cur ? 'g' : ''}">${s.id === cur ? 'Aktiv' : 'Wählen'}</span></button>`).join('')}
-    <h3 style="margin:16px 0 10px">Daten und Sicherheit</h3>${extra}<button class="btn full" id="setBackup">Daten sichern oder übertragen</button>`, sh => {
+    <h3 style="margin:16px 0 10px">Daten und Sicherheit</h3>${window.LM_SETTINGS_INFO ? `<p class="sm mut" style="margin-top:-4px">${esc(window.LM_SETTINGS_INFO())}</p>` : ''}${extra}<button class="btn full" id="setBackup">Daten sichern oder übertragen</button>`, sh => {
     sh.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.skin) { applySkin(b.dataset.skin); S.settings.skin = b.dataset.skin; mark('meta'); renderView(); openSettings(); toast('Design: ' + SKINS.find(s => s.id === b.dataset.skin).n); }
@@ -800,5 +800,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) tick
 window.addEventListener('pagehide', saveLocal);
 setSync('busy');
 window.LM_SETTINGS_EXTRA = [{label: 'App jetzt sperren', fn: () => LMAuth.lock()}, {label: 'Passwort ändern', fn: openPw}];
+window.LM_SETTINGS_INFO = () => LMAuth.until() ? 'Angemeldet bis ' + new Date(LMAuth.until()).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) + ' Uhr. Danach fragt die App wieder nach Benutzername und Passwort.' : '';
 LMAuth.start(initStore);
 }
