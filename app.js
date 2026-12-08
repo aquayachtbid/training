@@ -18,7 +18,8 @@ const fmtClock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s /
 const fmtRest = s => s ? (s >= 60 ? Math.floor(s / 60) + ':' + pad(s % 60) : s + ' s') : 'keine';
 const DAY = 864e5, HOUR = 36e5;
 const weekStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
-const ago = t => { const d = Math.floor((Date.now() - t) / DAY); return d <= 0 ? 'heute' : d === 1 ? 'gestern' : 'vor ' + d + ' Tagen'; };
+const dayNo = t => { const d = new Date(t); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / DAY); };
+const ago = t => { const d = dayNo(Date.now()) - dayNo(t); return d <= 0 ? 'heute' : d === 1 ? 'gestern' : 'vor ' + d + ' Tagen'; };
 const GREEK = ['Α', 'Β', 'Γ', 'Δ', 'Ε', 'Ζ', 'Η', 'Θ', 'Ι', 'Κ', 'Λ', 'Μ'];
 
 let toastT;
@@ -605,7 +606,7 @@ function renderHist() {
   const wk = S.workouts.filter(w => w.start >= weekStart(Date.now())).length;
   const last10 = ws.slice(0, 10).filter(w => w.score !== undefined);
   const avg = last10.length ? Math.round(last10.reduce((a, w) => a + w.score, 0) / last10.length) : null;
-  $('#histStats').innerHTML = `<div class="kpis"><div class="kpi"><div class="n">${S.workouts.length}</div><div class="k">Trainings gesamt</div></div><div class="kpi"><div class="n">${wk}/4</div><div class="k">Diese Woche</div></div><div class="kpi"><div class="n">${avg ?? '–'}</div><div class="k">Ø Bewertung (10)</div></div></div>`;
+  $('#histStats').innerHTML = `<div class="kpis"><div class="kpi"><div class="n">${S.workouts.length}</div><div class="k">Trainings gesamt</div></div><div class="kpi"><div class="n">${wk}/4</div><div class="k">Diese Woche</div></div><div class="kpi"><div class="n">${avg ?? '–'}</div><div class="k">Ø Bewertung (10)</div></div></div>${S.workouts.length ? '<button class="btn b full" id="sumBtn" style="margin-bottom:6px">Zusammenfassung ansehen</button>' : ''}`;
   if (!ws.length) { $('#histList').innerHTML = '<div class="card empty">Noch keine Workouts. Starte unter Training dein erstes.</div><button class="btn full" id="backup">Daten aus der alten App übernehmen</button><button class="btn g full" id="pwBtn">Passwort ändern</button>'; return; }
   let html = '', curM = '';
   ws.forEach(w => {
@@ -645,6 +646,88 @@ function openBackup() {
     };
     $('#bkPick', sh).onchange = async e => { const f = e.target.files[0]; if (!f) return; $('#bkIn', sh).value = await f.text(); $('#bkLoad', sh).click(); };
   });
+}
+$('#histStats').addEventListener('click', e => { if (e.target.closest('#sumBtn')) openSummary('all'); });
+const durMin = w => w.end ? (w.end - w.start) / 60000 : 0;
+const scoreOf = w => w.score !== undefined ? w.score : rate(w).total;
+function prCounts() {
+  const best = {}, out = new Map();
+  for (const w of S.workouts) {
+    let n = 0; const bw = w.bw || bodyW(w.start);
+    for (const it of w.items) {
+      const ex = EX(it.ex), cur = it.sets.reduce((m, s) => Math.max(m, setMetric(ex, s, bw)), 0);
+      if (!cur) continue;
+      if (best[it.ex] !== undefined && cur > best[it.ex] * 1.001) n++;
+      best[it.ex] = Math.max(best[it.ex] || 0, cur);
+    }
+    out.set(w.id, n);
+  }
+  return out;
+}
+function strengthIndex(from) {
+  const used = [...new Set(S.workouts.flatMap(w => w.items.map(i => i.ex)))];
+  const hist = used.map(id => exHistory(id)).filter(h => h.length && h[0].best > 0);
+  if (!hist.length) return [];
+  const pts = [];
+  for (let ws = weekStart(Math.max(from, S.workouts[0].start)); ws <= Date.now(); ws += 7 * DAY) {
+    const we = ws + 7 * DAY; let sum = 0, n = 0;
+    hist.forEach(h => { const l = h.filter(x => x.t < we); if (l.length) { sum += l[l.length - 1].best / h[0].best; n++; } });
+    if (n) pts.push([ws, sum / n * 100]);
+  }
+  return pts;
+}
+function openSummary(per) {
+  const from = per === 'all' ? 0 : Date.now() - (per === '90' ? 90 : 30) * DAY;
+  const ws = S.workouts.filter(w => w.start >= from);
+  const seg = `<div class="seg" id="sumSeg" style="margin-bottom:12px">${[['all', 'Gesamt'], ['90', '90 Tage'], ['30', '30 Tage']].map(([k, l]) => `<button data-per="${k}" class="${k === per ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  if (!ws.length) return openSheet(`${sheetHead('Zusammenfassung')}${seg}<div class="card empty">Keine Trainings in diesem Zeitraum.</div>`, bindSum);
+  const prs = prCounts(), prIn = ws.reduce((x, w) => x + (prs.get(w.id) || 0), 0);
+  const totMin = ws.reduce((x, w) => x + durMin(w), 0), totVol = ws.reduce((x, w) => x + vol(w), 0), totSets = ws.reduce((x, w) => x + w.items.reduce((y, it) => y + it.sets.length, 0), 0);
+  const avgScore = Math.round(ws.reduce((x, w) => x + scoreOf(w), 0) / ws.length);
+  const top = (f) => ws.reduce((b, w) => (f(w) > f(b) ? w : b), ws[0]);
+  const longest = top(durMin), bestW = top(scoreOf), heavy = top(vol), mostPr = top(w => prs.get(w.id) || 0);
+  const byMonth = {}; ws.forEach(w => { const k = new Date(w.start).toLocaleDateString('de-DE', {month: 'long', year: 'numeric'}); byMonth[k] = (byMonth[k] || 0) + (prs.get(w.id) || 0); });
+  const prMonth = Object.entries(byMonth).sort((x, y) => y[1] - x[1])[0];
+  const byWeek = {}; ws.forEach(w => { const k = weekStart(w.start); byWeek[k] = (byWeek[k] || 0) + 1; });
+  const bestWeek = Object.entries(byWeek).sort((x, y) => y[1] - x[1] || y[0] - x[0])[0];
+  const wkKeys = Object.keys(byWeek).map(Number).sort((x, y) => x - y); let streak = 0, run = 0, prev = null;
+  wkKeys.forEach(k => { run = prev !== null && Math.round((k - prev) / (7 * DAY)) === 1 ? run + 1 : 1; streak = Math.max(streak, run); prev = k; });
+  const setsBy = {}; ws.forEach(w => w.items.forEach(it => setsBy[it.ex] = (setsBy[it.ex] || 0) + it.sets.length));
+  const fav = Object.entries(setsBy).sort((x, y) => y[1] - x[1])[0];
+  const gains = Object.keys(setsBy).map(id => { const h = exHistory(id); const inP = h.filter(x => x.t >= from); if (h.length < 2 || !inP.length) return null; const base = from ? (h.filter(x => x.t < from).pop() || inP[0]) : h[0]; const last = h[h.length - 1]; if (!base.best || last === base) return null; return {id, pct: (last.best / base.best - 1) * 100, a: base.best, b: last.best}; })
+    .filter(Boolean).sort((x, y) => y.pct - x.pct).slice(0, 3);
+  const wl = [...S.weights].sort((x, y) => x.t - y.t).filter(x => x.t >= from);
+  const rec = (label, w, val) => `<button class="card" data-w="${esc(w.id)}" style="width:100%;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px 14px;margin-bottom:8px">
+      <span><span class="xs mut">${label}</span><br><b>${esc(w.name)}</b> <span class="xs mut">· ${fmtDL(w.start)}</span></span><span class="num" style="font-size:20px;white-space:nowrap;color:var(--red)">${val}</span></button>`;
+  const idx = strengthIndex(from), lastIdx = idx.length ? idx[idx.length - 1][1] : 100, firstIdx = idx.length ? idx[0][1] : 100;
+  openSheet(`${sheetHead('Zusammenfassung')}${seg}
+    <div class="kpis"><div class="kpi"><div class="n">${ws.length}</div><div class="k">Trainings</div></div><div class="kpi"><div class="n">${fmt(totMin / 60, 1)} h</div><div class="k">Trainingszeit</div></div><div class="kpi"><div class="n">${fmt(totVol / 1000, 1)} t</div><div class="k">Bewegtes Gewicht</div></div>
+      <div class="kpi"><div class="n">${totSets}</div><div class="k">Sätze</div></div><div class="kpi"><div class="n">${avgScore}</div><div class="k">Ø Bewertung</div></div><div class="kpi"><div class="n">${prIn}</div><div class="k">Rekorde (PRs)</div></div></div>
+    <div class="card"><h3>Fortschritt</h3><p class="xs mut" style="margin:2px 0 6px">Kraft-Index: Durchschnitt deines geschätzten 1RM über alle Übungen, Start = 100.</p>
+      ${idx.length >= 2 ? `<div class="fig t" id="sumFig"></div><p class="sm" style="margin:8px 0 0">${lastIdx >= firstIdx ? 'Plus' : 'Minus'} <b>${fmt(Math.abs(lastIdx - firstIdx), 1)} Punkte</b> im Zeitraum. Aktuell <b>${fmt(lastIdx, 0)}</b>, also ${lastIdx >= 100 ? fmt(lastIdx - 100, 0) + ' % stärker' : fmt(100 - lastIdx, 0) + ' % schwächer'} als zu Beginn.</p>` : '<div class="empty">Ab zwei Trainingswochen erscheint hier dein Fortschritt.</div>'}</div>
+    <h3 style="margin:14px 0 8px">Bestleistungen</h3>
+    ${rec('Bestes Training (Bewertung)', bestW, scoreOf(bestW) + ' Pkt.')}
+    ${rec('Intensivstes Training (meistes bewegtes Gewicht)', heavy, fmt(vol(heavy) / 1000, 2) + ' t')}
+    ${rec('Längstes Training', longest, Math.round(durMin(longest)) + ' Min.')}
+    ${(prs.get(mostPr.id) || 0) ? rec('Meiste Rekorde in einem Training', mostPr, (prs.get(mostPr.id)) + ' PRs') : ''}
+    <div class="card"><table class="t"><tbody>
+      ${prMonth && prMonth[1] ? `<tr><td>Meiste Rekorde</td><td class="n">${esc(prMonth[0])} · ${prMonth[1]} PRs</td></tr>` : ''}
+      <tr><td>Aktivste Woche</td><td class="n">ab ${fmtD(+bestWeek[0])} · ${bestWeek[1]} Trainings</td></tr>
+      <tr><td>Längste Serie</td><td class="n">${streak} ${streak === 1 ? 'Woche' : 'Wochen'} in Folge</td></tr>
+      <tr><td>Lieblingsübung</td><td class="n">${esc(EX(fav[0]).n)} · ${fav[1]} Sätze</td></tr>
+      ${wl.length >= 2 ? `<tr><td>Körpergewicht</td><td class="n">${wl[wl.length - 1].kg - wl[0].kg > 0 ? '+' : ''}${fmt(wl[wl.length - 1].kg - wl[0].kg, 1)} kg</td></tr>` : ''}
+    </tbody></table></div>
+    ${gains.length ? `<h3 style="margin:14px 0 8px">Größte Fortschritte</h3><div class="card"><table class="t"><tbody>${gains.map(g => { const r = EX(g.id).t === 'r'; return `<tr><td>${esc(EX(g.id).n)}</td><td class="n">${fmt(g.a, r ? 0 : 1)} → ${fmt(g.b, r ? 0 : 1)}${r ? ' Wdh' : ' kg'}</td><td class="n" style="color:${g.pct >= 0 ? 'var(--grn)' : 'var(--red)'}">${g.pct >= 0 ? '+' : ''}${fmt(g.pct, 0)} %</td></tr>`; }).join('')}</tbody></table><p class="xs mut">Geschätztes 1RM, bei reinen Wiederholungsübungen die besten Wiederholungen.</p></div>` : ''}`, sh => {
+    bindSum(sh);
+    if (idx.length >= 2) chart($('#sumFig', sh), {label: 'Kraft-Index', hline: 100, series: [{pts: idx, c: 'var(--red)', dots: idx.length <= 16, area: 100}], yFmt: v => fmt(v, 0)});
+  });
+}
+function bindSum(sh) {
+  sh.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.per) return openSummary(b.dataset.per);
+    if (b.dataset.w) { const w = S.workouts.find(x => x.id === b.dataset.w); if (w) showResult(w, rate(w), false); }
+  };
 }
 function openPw() {
   openSheet(`${sheetHead('Passwort ändern')}<p class="sm mut">Angemeldet als ${esc(LMAuth.user())}</p>
